@@ -4,6 +4,7 @@
 		"/monaco": "./.monaco",
 		"/visualizations": "./src/visualizations",
 		"/img": "./img",
+		"/iframe": "./src/iframe.html",
 	},
 	"staticBuilders": {
 		"/api.d.ts": "npx tsc src/audio/api.ts --declaration --emitDeclarationOnly --outFile $1 || true",
