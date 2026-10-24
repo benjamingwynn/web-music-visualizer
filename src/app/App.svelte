@@ -57,7 +57,7 @@
 	onMount(() => {
 		canvas.height = window.innerHeight * renderScale
 		canvas.width = window.innerWidth * renderScale
-		musicCanvas.mount(canvas, audio)
+		musicCanvas.mountAudio(audio)
 		console.log(">>>", musicCanvas)
 		nextFrame = requestAnimationFrame(frame)
 	})

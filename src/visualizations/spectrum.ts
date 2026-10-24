@@ -8,19 +8,21 @@ MusicCanvas.registerVisualization("spectrum", {
 		rating: 2,
 	},
 	does: (masterCanvas: HTMLCanvasElement) => {
+		console.log("spectrum setup!")
 		const targets = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 		const targetsRender = [0.5, 0.4, 0.3, 0.5, 0.8, 0, 0, 0, 0, 0.5, 0, 0, 0, 0.4, 0, 0, 0.1, 0.2, 0.3, 0.4, 0, 0, 0, 0.3]
 
 		let speed = 0.1
 		const length = targets.length
 
-		const subCanvases = Array.from({length: 5}).map(() => document.createElement("canvas"))
+		const subCanvases = Array.from({length: 5}).map(() => new OffscreenCanvas(masterCanvas.width, masterCanvas.height))
 		const ctxs = subCanvases.map((canvas) => canvas.getContext("2d"))
 		let frameCount = 0
 
 		const masterCtx = masterCanvas.getContext("2d")
 
 		return (deltaTime, music) => {
+			console.log("spectrum frame!")
 			frameCount++
 			const canvasIndex = frameCount % subCanvases.length
 			const t = deltaTime / 60

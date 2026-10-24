@@ -17,7 +17,6 @@ export class MusicCanvas {
 	public static registeredVisualizationsStore = writable<[string, Visualization][]>()
 	private lastFrameTime: number = performance.now()
 	private nextFrame?: number
-	private canvas?: HTMLCanvasElement
 	private audio?: HTMLAudioElement
 
 	public error = writable<string | null>(null)
@@ -27,8 +26,7 @@ export class MusicCanvas {
 		MusicCanvas.constructed.add(this)
 	}
 
-	public mount(canvas: HTMLCanvasElement, audio: HTMLAudioElement) {
-		this.canvas = canvas
+	public mountAudio(audio: HTMLAudioElement) {
 		this.audio = audio
 
 		// start first visualization
@@ -54,7 +52,7 @@ export class MusicCanvas {
 			try {
 				this.currentVisualizationRender(delta, music)
 				this.error.set(null)
-			} catch (err) {
+			} catch (err: any) {
 				this.error.set(err.stack.toString())
 				console.error("[draw error]", err)
 			}
@@ -66,9 +64,6 @@ export class MusicCanvas {
 
 	public startVisualization(id: string) {
 		//
-		if (!this.canvas) {
-			throw new Error("the canvas is not mounted")
-		}
 		const v = MusicCanvas.registeredVisualizations.get(id)
 		if (!v) throw new Error("not found")
 		if (this.currentAbort) {
@@ -77,13 +72,10 @@ export class MusicCanvas {
 		this.currentVisualizationId = id
 		this.currentVisualizationIdStore.set(id)
 		this.currentVisualization = v
-		const box = this.canvas.getBoundingClientRect()
-		this.canvas.removeAttribute("style")
-		this.canvas.width = box.width // <- resets context
-		this.canvas.height = box.height
 		try {
 			const abort = new AbortController()
-			const drawFn = v.does(this.canvas, abort.signal)
+			// hacky to use null here, i think we'll need significant refactoring around all of this
+			const drawFn = v.does(null, abort.signal)
 			this.currentAbort = abort
 			this.currentVisualizationRender = drawFn
 			this.error.set(null)
@@ -129,86 +121,8 @@ MusicCanvas.registerVisualization("debug", {
 		author: "Benjamin Gwynn",
 		description: "Click on the name above to pick a different visualizer and change the visuals!",
 	},
-	does: (canvas) => {
-		// do setup here
-		const ctx = canvas.getContext("2d")
-		if (!ctx) throw new Error("Could not create 2D canvas context")
-		console.log("did setup")
-
-		return (dT, music) => {
-			// draw stuff here
-			ctx.clearRect(0, 0, canvas.width, canvas.height)
-			const s = music?.segment.current?.spectrum
-			if (s) {
-				const dx = canvas.width / s.length
-				for (let i = 0; i < s.length; i++) {
-					ctx.fillStyle = `hsl(${i * (360 / s.length)}deg 25% 25%)`
-					const h = s[i] * canvas.height
-					ctx.fillRect(Math.floor(dx * i), Math.floor(canvas.height - h), Math.ceil(dx * (i + 1)), Math.floor(h))
-				}
-			}
-			ctx.fillStyle = "midnightblue"
-
-			const cX = canvas.width / 2
-			const cY = canvas.height / 3
-
-			const s1 = Math.floor(canvas.height * 0.1)
-			{
-				const s = s1
-				ctx.font = s + "px monospace"
-				const t = "v" + packageJson.version.split(".").at(-1)
-				const w = ctx.measureText(t)
-				ctx.fillText(t, cX - w.width / 2, cY + w.fontBoundingBoxDescent)
-			}
-
-			{
-				const about = [
-					//
-					"in-browser music visualization experiment",
-					"to use, add music files from your filesystem, then pick a visualization.",
-					"",
-					"alternatively, Chrome users can use the library by hitting ESC and choosing a directory",
-					"",
-					"most visualizations are written by me or by an LLM, with interesting results!",
-					"all processing is done locally in the browser, no data is collected.",
-					"",
-					"you can view and edit any code for any visualizations.",
-					"under the hood this uses musiq, see benjamingwynn/musiq",
-					"",
-					"absolutely no warranty! don't pirate music ;)",
-				]
-				let py = s1
-				const s = Math.floor(canvas.width * 0.013)
-				ctx.font = s + "px monospace"
-				for (const ln of about) {
-					if (ln) {
-						const w = ctx.measureText(ln)
-						ctx.fillText(ln, cX - w.width / 2, cY + w.fontBoundingBoxDescent + py)
-					}
-					py += s
-				}
-			}
-
-			if (!music) {
-				ctx.fillStyle = "orange"
-				const s = Math.floor(canvas.width * 0.02)
-				ctx.font = s + "px monospace"
-				const t = "add music here"
-				const x = canvas.width / 3
-				const w = ctx.measureText(t)
-				ctx.fillText(t, x - w.width, canvas.height - w.fontBoundingBoxDescent * 16)
-			}
-
-			{
-				ctx.fillStyle = music ? "orange" : "seagreen"
-				const s = Math.floor(canvas.width * 0.02)
-				ctx.font = s + "px monospace"
-				const t = "pick visual here"
-				const x = (canvas.width / 6) * 5
-				const w = ctx.measureText(t)
-				ctx.fillText(t, x - w.width, canvas.height - w.fontBoundingBoxDescent * 16)
-			}
-		}
+	does: () => {
+		return () => {}
 	},
 })
 

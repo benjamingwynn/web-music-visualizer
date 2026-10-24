@@ -11,9 +11,7 @@ MusicCanvas.registerVisualization("ps1", {
 		const masterCtx = masterCanvas.getContext("2d")
 		if (!masterCtx) throw new Error("expected 2d context")
 
-		const canvas = document.createElement("canvas")
-		canvas.width = 320
-		canvas.height = 240
+		const canvas = new OffscreenCanvas(320, 240)
 
 		const cX = Math.floor(canvas.width / 2)
 		const cY = Math.floor(canvas.height / 2)
@@ -32,7 +30,7 @@ MusicCanvas.registerVisualization("ps1", {
 			})
 		}
 
-		const ctx = canvas.getContext("2d") as CanvasRenderingContext2D
+		const ctx = canvas.getContext("2d")
 		if (!ctx) throw new Error("Unable to get 2d context for canvas")
 		const things = new Set<Thing>()
 

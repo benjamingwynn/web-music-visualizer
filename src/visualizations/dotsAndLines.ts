@@ -379,10 +379,6 @@ MusicCanvas.registerVisualization("dotsAndLines", {
 				enableDrawDebug = !enableDrawDebug
 			}
 		}
-		document.addEventListener("click", onClick)
-		signal.addEventListener("abort", () => {
-			document.removeEventListener("click", onClick)
-		})
 		// < end debug hack
 
 		function rotatePoints(points: Float32Array, angle: number, ratio: number) {
@@ -511,6 +507,11 @@ MusicCanvas.registerVisualization("dotsAndLines", {
 		/** returns a promise of a function for rendering every frame */
 		async function gpu(ctx: GPUCanvasContext, signal: AbortSignal) {
 			resize(ctx)
+
+			console.log({
+				secureContext: self.isSecureContext,
+				hasWebGPU: !!navigator.gpu,
+			})
 
 			const device = await init()
 			if (signal.aborted) {
@@ -925,7 +926,7 @@ MusicCanvas.registerVisualization("dotsAndLines", {
 
 		const masterCtx = masterCanvas.getContext("2d")
 		if (!masterCtx) throw new Error("cannot get 2d context")
-		const canvas = document.createElement("canvas")
+		const canvas = new OffscreenCanvas(masterCanvas.width, masterCanvas.height)
 		const ctx = canvas.getContext("webgpu")
 		if (!ctx) {
 			return () => {

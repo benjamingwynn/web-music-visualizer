@@ -2,14 +2,14 @@ import {MusicCanvas} from "api"
 
 /** isolated canvas handles the glitching effect */
 class PredictiveCanvas {
-	readonly outputCanvas: HTMLCanvasElement
-	readonly outputCtx: CanvasRenderingContext2D
-	readonly sourceCanvas: HTMLCanvasElement
-	readonly sourceCtx: CanvasRenderingContext2D
-	private readonly internalCanvas: HTMLCanvasElement
-	private readonly internalCtx: CanvasRenderingContext2D
-	private readonly presentCanvas: HTMLCanvasElement
-	private readonly presentCtx: CanvasRenderingContext2D
+	readonly outputCanvas: OffscreenCanvas
+	readonly outputCtx: OffscreenCanvasRenderingContext2D
+	readonly sourceCanvas: OffscreenCanvas
+	readonly sourceCtx: OffscreenCanvasRenderingContext2D
+	private readonly internalCanvas: OffscreenCanvas
+	private readonly internalCtx: OffscreenCanvasRenderingContext2D
+	private readonly presentCanvas: OffscreenCanvas
+	private readonly presentCtx: OffscreenCanvasRenderingContext2D
 
 	renderWidth: number
 	renderHeight: number
@@ -35,7 +35,7 @@ class PredictiveCanvas {
 	private decoderReference: Uint8ClampedArray | null = null
 	private forceKeyframe = true
 
-	constructor(outputCanvas: HTMLCanvasElement, options: any = {}) {
+	constructor(outputCanvas: OffscreenCanvas, options: any = {}) {
 		this.outputCanvas = outputCanvas
 		this.outputCtx = this.get2d(outputCanvas, {alpha: false})
 		this.lastOutputWidth = outputCanvas.width
@@ -43,31 +43,33 @@ class PredictiveCanvas {
 		this.renderWidth = options.renderWidth ?? outputCanvas.width
 		this.renderHeight = options.renderHeight ?? outputCanvas.height
 		this.followOutputSize = options.followOutputSize ?? true
+		this.width = options.width ?? 320
+		this.height = options.height ?? 180
 
-		this.sourceCanvas = document.createElement("canvas")
-		this.sourceCanvas.width = this.renderWidth
-		this.sourceCanvas.height = this.renderHeight
+		this.sourceCanvas = new OffscreenCanvas(this.renderWidth, this.renderHeight)
 		this.sourceCtx = this.get2d(this.sourceCanvas, {alpha: false})
-		this.internalCanvas = document.createElement("canvas")
+		this.internalCanvas = new OffscreenCanvas(this.width, this.height)
 		this.internalCtx = this.get2d(this.internalCanvas, {
 			alpha: false,
 			willReadFrequently: true,
 		})
-		this.presentCanvas = document.createElement("canvas")
+		this.presentCanvas = new OffscreenCanvas(this.width, this.height)
 		this.presentCtx = this.get2d(this.presentCanvas, {alpha: false})
 
-		this.width = options.width ?? 320
-		this.height = options.height ?? 180
 		this.blockSize = options.blockSize ?? 16
 		this.keyframeInterval = options.keyframeInterval ?? 90
 		this.motionRadius = options.motionRadius ?? 6
 		this.budget = options.budget ?? Infinity
 		this.seed = options.seed
 		this.smoothing = options.smoothing ?? false
-		this.resizeInternal()
+		this.blocksX = Math.ceil(this.width / this.blockSize)
+		this.blocksY = Math.ceil(this.height / this.blockSize)
+		this.blockCount = this.blocksX * this.blocksY
+		this.fullWork = this.blockCount * 3
+		this.resetReferences()
 	}
 
-	private get2d(canvas: HTMLCanvasElement, options: CanvasRenderingContext2DSettings): CanvasRenderingContext2D {
+	private get2d(canvas: OffscreenCanvas, options: CanvasRenderingContext2DSettings): OffscreenCanvasRenderingContext2D {
 		const ctx = canvas.getContext("2d", options)
 		if (!ctx) throw new Error("PredictiveCanvas requires Canvas 2D support")
 		return ctx
@@ -87,16 +89,6 @@ class PredictiveCanvas {
 		this.sourceCanvas.height = outH
 	}
 
-	private resizeInternal(): void {
-		this.internalCanvas.width = this.presentCanvas.width = this.width
-		this.internalCanvas.height = this.presentCanvas.height = this.height
-		this.blocksX = Math.ceil(this.width / this.blockSize)
-		this.blocksY = Math.ceil(this.height / this.blockSize)
-		this.blockCount = this.blocksX * this.blocksY
-		this.fullWork = this.blockCount * 3
-		this.resetReferences()
-	}
-
 	requestKeyframe(): void {
 		this.forceKeyframe = true
 	}
@@ -108,7 +100,7 @@ class PredictiveCanvas {
 		this.requestKeyframe()
 	}
 
-	render(drawSource: (ctx: CanvasRenderingContext2D, frame: number) => void) {
+	render(drawSource: (ctx: OffscreenCanvasRenderingContext2D, frame: number) => void) {
 		this.syncOutputSize()
 		const ctx = this.sourceCtx
 		ctx.save()
@@ -334,7 +326,7 @@ MusicCanvas.registerVisualization("glitch", {
 		description: "Simulated video decoding effect, moves and glitches with the music.",
 		rating: 4,
 	},
-	does: (masterCanvas: HTMLCanvasElement) => {
+	does: (masterCanvas) => {
 		const MIN_BUDGET = 4000
 		const MAX_BUDGET = 4300
 
