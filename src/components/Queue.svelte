@@ -63,7 +63,7 @@
 		await onFiles(files)
 	}
 
-	const cachedAnalysisStore = persistentStore("analysis")
+	const cachedAnalysisStore = persistentStore<Analysis>("analysis")
 
 	export const onFiles = async (files: File[]) => {
 		const queueEmpty = queue.length === 0
@@ -88,10 +88,6 @@
 					// hash the file, determine if its in cache
 					const hash = await sha256(arrayBuffer)
 
-					// use replacers to handle float32array
-					const stringify = (v: Analysis): string => JSON.stringify(v, (_, d) => (d instanceof Float32Array ? {_type: "Float32Array", data: Array.from(d)} : d))
-					const parse = (v: string): Analysis => JSON.parse(v, (_, d) => (d?._type === "Float32Array" && Array.isArray(d.data) ? new Float32Array(d.data) : d)) as Analysis
-
 					const ok = () => {
 						// finished processing this file
 						processing.splice(processing.indexOf(file), 1)
@@ -103,15 +99,16 @@
 
 					const fromCache = await cache.get(hash)
 					if (fromCache) {
-						const rtn = parse(fromCache)
+						console.log("analysis cache hit")
 						ok()
-						return rtn
+						return fromCache
 					}
+					console.log("analysis cache miss")
 
 					try {
 						const rtn = await analyzer(arrayBuffer)
 
-						const toCache = stringify(rtn)
+						const toCache = rtn
 						await cache.set(hash, toCache)
 
 						ok()
@@ -201,6 +198,7 @@
 <Button
 	onClick={async () => {
 		;(await cachedAnalysisStore).clear()
+		alert("analysis cache cleared")
 	}}>clear analysis cache</Button
 >
 

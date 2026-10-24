@@ -1,8 +1,8 @@
-export async function persistentStore(name: string): Promise<{
-	set: (key: string, val: string) => Promise<void>
-	get: (key: string) => Promise<string | undefined>
-	list: (prefix?: string) => Promise<string[]>
-	all: (prefix?: string) => Promise<[string, string][]>
+export async function persistentStore<T>(name: string): Promise<{
+	set: (key: string, val: T) => Promise<void>
+	get: (key: string) => Promise<T | undefined>
+	list: (prefix?: string) => Promise<T[]>
+	all: (prefix?: string) => Promise<[string, T][]>
 	delete: (key: string) => Promise<void>
 	clear: () => Promise<void>
 }> {
@@ -34,7 +34,7 @@ export async function persistentStore(name: string): Promise<{
 		list: (prefix) =>
 			new Promise((resolve, reject) => {
 				const req = db.transaction("kv", "readonly").objectStore("kv").getAllKeys(rangeFor(prefix))
-				req.onsuccess = () => resolve(req.result as string[])
+				req.onsuccess = () => resolve(req.result as T[])
 				req.onerror = () => reject(req.error)
 			}),
 
@@ -48,7 +48,7 @@ export async function persistentStore(name: string): Promise<{
 				// and return results in the same (key-sorted) order
 				valsReq.onsuccess = () => {
 					const keys = keysReq.result as string[]
-					const vals = valsReq.result as string[]
+					const vals = valsReq.result as T[]
 					resolve(keys.map((k, i) => [k, vals[i]]))
 				}
 				keysReq.onerror = valsReq.onerror = () => reject(keysReq.error ?? valsReq.error)

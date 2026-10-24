@@ -14,8 +14,8 @@ export async function cache<T>(name: string): Promise<Map<string, T>> {
 		return map
 	}
 
-	const store = await persistentStore("cache:" + name)
-	const map = new Map<string, T>((await store.all()).map(([k, v]) => [k, JSON.parse(v)]))
+	const store = await persistentStore<T>("cache:" + name)
+	const map = new Map<string, T>((await store.all()).map(([k, v]) => [k, v]))
 
 	const origSet = map.set.bind(map)
 	const origDelete = map.delete.bind(map)
@@ -24,7 +24,7 @@ export async function cache<T>(name: string): Promise<Map<string, T>> {
 	const onError = (e: unknown) => console.error(`cache "${name}" write failed`, e)
 
 	map.set = (k, v) => {
-		store.set(k, JSON.stringify(v)).catch(onError)
+		store.set(k, v).catch(onError)
 		return origSet(k, v)
 	}
 	map.delete = (k) => {
