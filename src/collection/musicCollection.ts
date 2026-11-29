@@ -152,7 +152,7 @@ export async function openMusicCollection(): Promise<MusicCollection> {
 			} else {
 				// only include known file extensions
 				const extension = key.split(".").at(-1)?.toLowerCase()
-				if (!["mp3", "wav", "flac"].includes(extension ?? "")) {
+				if (!["mp3", "wav", "flac", "opus", "m4a", "ogg"].includes(extension ?? "")) {
 					continue
 				}
 				const defaultSong: SongMetadata = {...UNKNOWN_SONG, title: key}
