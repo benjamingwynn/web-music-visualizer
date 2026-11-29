@@ -148,7 +148,7 @@
 			return
 		}
 
-		if (ev.key === "k" || ev.key === "Space") {
+		if (ev.key === "k" || ev.key === " ") {
 			ev.preventDefault()
 			if (audio.paused) {
 				audio.play()
